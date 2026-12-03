@@ -1,0 +1,21 @@
+
+global:
+  scrape_interval: 1m
+  evaluation_interval: 1m
+
+scrape_configs:
+  - job_name: "confluent-cloud"
+    scheme: https
+    metrics_path: /v2/metrics/cloud/export
+
+    params:
+      "resource.kafka.id":
+        - "lkc-o3779ky"
+
+    basic_auth:
+      username_file: /etc/prometheus/secrets/metrics_api_key
+      password_file: /etc/prometheus/secrets/metrics_api_secret
+
+    static_configs:
+      - targets:
+          - "api.telemetry.confluent.cloud"

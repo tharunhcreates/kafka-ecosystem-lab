@@ -1,0 +1,10 @@
+
+{
+  "name": "file-source-connect-demo",
+  "config": {
+    "connector.class": "org.apache.kafka.connect.file.FileStreamSourceConnector",
+    "tasks.max": "1",
+    "file": "/data/orders.txt",
+    "topic": "connect-demo"
+  }
+}
