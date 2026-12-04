@@ -22,4 +22,10 @@ __pycache__/
 .vscode/
 .DS_Store
 
+#monitoring secret files
 monitoring/prometheus/secrets/
+
+#cache of pytest
+.pytest_cache/
+# Kafka SASL credentials
+confluent-platform/security/kafka_server_jaas.conf

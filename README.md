@@ -2,11 +2,14 @@
 
 ## 1. Project Overview
 
-This project demonstrates an end-to-end Kafka ecosystem using Confluent Cloud, Python, Apache Kafka Connect, Confluent Schema Registry, ksqlDB, Prometheus, and Grafana.
+This repository contains two implementations of an end-to-end Kafka ecosystem:
 
-The objective is to build, configure, secure, test, and monitor an event-streaming platform capable of producing, consuming, processing, and monitoring real-time order events.
+1. **Confluent Cloud (CC):** Uses managed Confluent Cloud Kafka, Schema Registry, and ksqlDB, with locally hosted Python applications, Kafka Connect, Prometheus, and Grafana.
+2. **Confluent Platform (CP):** Uses a locally deployed Confluent Platform environment through Docker Compose, including Kafka with KRaft, Schema Registry, Kafka Connect, ksqlDB, and Python Avro applications.
 
-The implementation combines managed Confluent Cloud services with locally hosted components running through Docker.
+Both implementations demonstrate event production, consumption, schema management, stream processing, integration, and security.
+
+The implementations are maintained separately so that their configurations, services, ports, and credentials do not interfere with each other.
 
 ### Project Objectives
 
@@ -132,7 +135,34 @@ kafka-ecosystem-lab/
 
 **Important:** `.env` and the Prometheus secret files are local configuration files. They are excluded from Git and must not be committed.
 
-## 5. Environment Setup
+### Confluent Platform Implementation
+
+The following directory contains the separate local Confluent Platform deployment:
+
+```text
+confluent-platform/
+│
+├── connect-data/
+│   └── orders.txt
+│
+├── kafka-connect/
+│   ├── file-source-cp.json
+│   └── file-source-csv-cp.json
+│
+├── plugins/
+│   └── connect-file/
+│       └── connect-file-3.9.0.jar
+│
+├── security/
+│   ├── kafka_server_jaas.conf.example
+│   └── kafka_server_jaas.conf
+│
+├── .env.example
+├── docker-compose.yml
+└── README.md
+```
+
+The actual `.env` and `kafka_server_jaas.conf` contain local credentials and are excluded from Git.
 
 ### Prerequisites
 
@@ -1032,28 +1062,113 @@ The project can be demonstrated through the following sequence.
 - Explain SASL_SSL, API key authentication, service accounts, and ACLs.
 - Acknowledge the lab's administrative RBAC and local network exposure limitations.
 
+## 20. Confluent Platform Implementation
+
+This section documents the second implementation of the Kafka Ecosystem Lab using locally deployed Confluent Platform services.
+
+Unlike the Confluent Cloud implementation, this environment runs Kafka and its supporting services locally using Docker Compose.
+
+### 20.1 Architecture
+
+The local Confluent Platform environment includes:
+
+- Kafka broker using KRaft mode
+- Confluent Schema Registry
+- Kafka Connect
+- FileStream source connectors
+- ksqlDB
+- Python Avro producer and consumer
+- SASL/PLAIN authentication
+- Kafka ACL authorization
+
+### 20.2 Service Ports
+
+| Component | Host Port |
+|---|---:|
+| Kafka | 9093 |
+| Schema Registry | 8081 |
+| Kafka Connect | 8084 |
+| ksqlDB | 8088 |
+
+### 20.3 Implementation Details
+
+**Kafka and KRaft**
+
+A single-node Kafka broker is deployed using KRaft, without requiring ZooKeeper.
+
+**Schema Registry**
+
+Schema Registry manages Avro schemas and supports schema validation and compatibility checks.
+
+**Python Producer and Consumer**
+
+Separate CP Python applications connect to the local Kafka broker using SASL/PLAIN and exchange Avro-serialized order events.
+
+**Kafka Connect**
+
+Two FileStream source connectors demonstrate ingestion using Avro and CSV data formats.
+
+**ksqlDB**
+
+ksqlDB connects to the local Kafka cluster, creates streams from Kafka topics, and executes streaming queries.
+
+**Security**
+
+The external Kafka listener uses SASL/PLAIN authentication. Kafka ACLs control application access to topics and consumer groups.
+
+The current lab uses SASL_PLAINTEXT, which does not encrypt network traffic. The internal listener also uses PLAINTEXT. This configuration is intended for learning and demonstration, not production deployment.
+
+### 20.4 Startup and Validation
+
+The CP environment is managed independently from the Confluent Cloud implementation.
+
+For complete setup instructions, configuration, startup commands, and validation procedures, refer to:
+
+[Confluent Platform README](confluent-platform/README.md)
+
+### 20.5 Demonstration Plan
+
+The CP demonstration covers:
+
+1. Start and verify the Kafka KRaft broker.
+2. Verify Schema Registry and registered schemas.
+3. Run the Python Avro producer and consumer.
+4. Demonstrate Kafka Connect source connectors.
+5. Create and query a ksqlDB stream.
+6. Demonstrate SASL authentication.
+7. Verify authorized and unauthorized Kafka operations.
+
+
+
+
 ## 19. Conclusion
 
-The Kafka Ecosystem Lab demonstrates an end-to-end event-streaming implementation using managed Confluent Cloud services and locally deployed Docker components.
+The Kafka Ecosystem Lab demonstrates two approaches to building an end-to-end event-streaming platform.
 
-The implementation covers:
-
-- Kafka event production and consumption
-- Avro serialization and deserialization
-- Schema Registry and schema evolution
-- Kafka Connect file-source integration
+**Confluent Cloud implementation:**
+- Managed Kafka cluster
+- Avro serialization and Schema Registry
+- Kafka Connect integration
 - ksqlDB stream processing
-- Prometheus metrics collection
-- Grafana monitoring
-- Kafka authentication and access control
-- Automated configuration testing and manual integration validation
+- Prometheus and Grafana monitoring
+- SASL_SSL authentication and access control
 
-The project provides a practical demonstration of how multiple components of the Kafka ecosystem work together to build, process, and monitor real-time streaming applications.
+**Confluent Platform implementation:**
+- Local Kafka deployment using KRaft
+- Schema Registry
+- Kafka Connect source connectors
+- ksqlDB stream processing
+- Python Avro producer and consumer
+- SASL/PLAIN authentication and Kafka ACL authorization
+
+Both implementations provide practical experience with event production, consumption, schema management, integration, stream processing, and security.
+
+The project demonstrates how the Kafka ecosystem can be deployed using both managed cloud services and a locally hosted Confluent Platform environment.
 
 ---
 
 **Project:** Kafka Ecosystem Lab
 **Development Environment:** Visual Studio Code
-**Kafka Platform:** Confluent Cloud
+**Kafka Platforms:** Confluent Cloud and Confluent Platform
 **Local Services:** Docker Compose
 **Programming Language:** Python

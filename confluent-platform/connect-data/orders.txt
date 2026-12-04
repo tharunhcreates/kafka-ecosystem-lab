@@ -1,0 +1,3 @@
+order-101,Customer-A,1499.50,INR
+order-102,Customer-B,2500.00,INR
+order-103,Customer-C,799.00,INR

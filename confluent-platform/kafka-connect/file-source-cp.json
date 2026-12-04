@@ -1,0 +1,9 @@
+{
+  "name": "cp-file-source",
+  "config": {
+    "connector.class": "org.apache.kafka.connect.file.FileStreamSourceConnector",
+    "tasks.max": "1",
+    "file": "/data/orders.txt",
+    "topic": "topic-cp-connect"
+  }
+}

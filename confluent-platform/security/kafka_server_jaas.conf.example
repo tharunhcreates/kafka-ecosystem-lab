@@ -1,0 +1,7 @@
+KafkaServer {
+  org.apache.kafka.common.security.plain.PlainLoginModule required
+  username="broker"
+  password="REPLACE_WITH_BROKER_PASSWORD"
+  user_broker="REPLACE_WITH_BROKER_PASSWORD"
+  user_app="REPLACE_WITH_APP_PASSWORD";
+};

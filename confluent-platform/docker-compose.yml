@@ -1,0 +1,183 @@
+
+name: cp-kraft
+
+services:
+
+  # ==========================================
+  # 1. KAFKA - KRAFT BROKER + CONTROLLER
+  # ==========================================
+  kafka:
+    image: confluentinc/cp-kafka:7.9.11
+    hostname: kafka
+    container_name: cp-kafka
+
+    ports:
+      - "9093:9093"
+
+    environment:
+      CLUSTER_ID: ${CLUSTER_ID}
+
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:29093"
+
+      KAFKA_LISTENERS: "PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,SASLHOST://0.0.0.0:9093"
+
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:29092,SASLHOST://localhost:9093"
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,SASLHOST:SASL_PLAINTEXT"
+      
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"
+
+      KAFKA_SUPER_USERS: "User:broker;User:ANONYMOUS"
+
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_OPTS: "-Djava.security.auth.login.config=/etc/kafka/kafka_server_jaas.conf"
+      KAFKA_HEAP_OPTS: "-Xms512M -Xmx512M"
+
+    volumes:
+      - cp_kraft_data:/var/lib/kafka/data
+      - ./security/kafka_server_jaas.conf:/etc/kafka/kafka_server_jaas.conf:ro
+
+    networks:
+      - cp-network
+
+
+  # ==========================================
+  # 2. SCHEMA REGISTRY
+  # ==========================================
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.9.11
+    hostname: schema-registry
+    container_name: cp-schema-registry
+
+    depends_on:
+      - kafka
+
+    ports:
+      - "8081:8081"
+
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: kafka:29092
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 1
+
+      SCHEMA_REGISTRY_SCHEMA_COMPATIBILITY_LEVEL: BACKWARD
+
+    networks:
+      - cp-network
+
+
+  # ==========================================
+  # 3. KAFKA CONNECT
+  # ==========================================
+  kafka-connect:
+    image: confluentinc/cp-kafka-connect:7.9.11
+    hostname: kafka-connect
+    container_name: cp-kafka-connect
+
+    depends_on:
+      - kafka
+      - schema-registry
+
+    ports:
+      - "8084:8083"
+
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: kafka:29092
+      CONNECT_REST_PORT: 8083
+      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+
+      CONNECT_GROUP_ID: cp-connect-cluster
+
+      CONNECT_CONFIG_STORAGE_TOPIC: cp-connect-configs
+      CONNECT_OFFSET_STORAGE_TOPIC: cp-connect-offsets
+      CONNECT_STATUS_STORAGE_TOPIC: cp-connect-status
+
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+
+      CONNECT_OFFSET_STORAGE_PARTITIONS: 1
+      CONNECT_STATUS_STORAGE_PARTITIONS: 1
+
+      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      CONNECT_VALUE_CONVERTER: io.confluent.connect.avro.AvroConverter
+
+      CONNECT_VALUE_CONVERTER_SCHEMA_REGISTRY_URL: http://schema-registry:8081
+
+      CONNECT_INTERNAL_KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_INTERNAL_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+
+      CONNECT_PLUGIN_PATH: /usr/share/java,/usr/share/confluent-hub-components
+
+      CONNECT_HEAP_OPTS: "-Xms512M -Xmx512M"
+
+    volumes:
+      - ./connect-data:/data
+      - ./plugins/connect-file:/usr/share/confluent-hub-components/connect-file:ro
+
+    networks:
+      - cp-network
+
+
+  # ==========================================
+  # 4. KSQLDB SERVER
+  # ==========================================
+  ksqldb-server:
+    image: confluentinc/cp-ksqldb-server:7.9.11
+    hostname: ksqldb-server
+    container_name: cp-ksqldb-server
+
+    depends_on:
+      - kafka
+      - schema-registry
+
+    ports:
+      - "8088:8088"
+
+    environment:
+      KSQL_BOOTSTRAP_SERVERS: kafka:29092
+      KSQL_LISTENERS: http://0.0.0.0:8088
+
+      KSQL_KSQL_SERVICE_ID: cp_ksql_
+      KSQL_KSQL_SCHEMA_REGISTRY_URL: http://schema-registry:8081
+
+      KSQL_KSQL_STREAMS_REPLICATION_FACTOR: 1
+      KSQL_KSQL_INTERNAL_TOPIC_REPLICAS: 1
+
+      KSQL_HEAP_OPTS: "-Xms512M -Xmx512M"
+
+    networks:
+      - cp-network
+
+
+# ==========================================
+# VOLUMES
+# ==========================================
+volumes:
+  cp_kraft_data:
+
+
+# ==========================================
+# NETWORK
+# ==========================================
+networks:
+  cp-network:
+    name: cp-kraft-network
+    driver: bridge
